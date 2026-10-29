@@ -127,6 +127,65 @@ create policy "Superadmins can delete meme images"
   on storage.objects for delete to authenticated
   using (bucket_id = 'meme-images' and (select public.is_current_user_superadmin()));
 
+-- Week 7 observability and configuration catalog. Existing Week 7 tables are
+-- secured only for superadmins; missing tables are skipped safely.
+do $$
+declare
+  t text;
+  p record;
+  seq_name text;
+  read_tables text[] := array['prompt_chains','prompt_chain_steps','generation_requests','llm_responses'];
+  crud_tables text[] := array['terms','ai_generation_examples','generation_examples','llm_models','llm_providers','allowed_signup_domains','whitelisted_emails','whitelisted_email_addresses'];
+begin
+  foreach t in array read_tables loop
+    if to_regclass('public.' || t) is not null then
+      execute format('alter table public.%I enable row level security', t);
+      execute format('revoke all on public.%I from public, anon, authenticated', t);
+      execute format('grant select on public.%I to authenticated', t);
+      for p in select policyname from pg_policies where schemaname = 'public' and tablename = t loop
+        execute format('drop policy if exists %I on public.%I', p.policyname, t);
+      end loop;
+      execute format('create policy %I on public.%I for select to authenticated using ((select public.is_current_user_superadmin()))', 'Superadmins can read ' || t, t);
+    end if;
+  end loop;
+  foreach t in array crud_tables loop
+    if to_regclass('public.' || t) is not null then
+      execute format('alter table public.%I enable row level security', t);
+      execute format('revoke all on public.%I from public, anon, authenticated', t);
+      execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+      for p in select policyname from pg_policies where schemaname = 'public' and tablename = t loop
+        execute format('drop policy if exists %I on public.%I', p.policyname, t);
+      end loop;
+      execute format('create policy %I on public.%I for all to authenticated using ((select public.is_current_user_superadmin())) with check ((select public.is_current_user_superadmin()))', 'Superadmins manage ' || t, t);
+    end if;
+  end loop;
+  if to_regclass('public.prompt_chain_mix') is not null then
+    alter table public.prompt_chain_mix enable row level security;
+    revoke all on public.prompt_chain_mix from public, anon, authenticated;
+    grant select on public.prompt_chain_mix to authenticated;
+    grant update (weight) on public.prompt_chain_mix to authenticated;
+    for p in select policyname from pg_policies where schemaname = 'public' and tablename = 'prompt_chain_mix' loop
+      execute format('drop policy if exists %I on public.prompt_chain_mix', p.policyname);
+    end loop;
+    create policy "Superadmins can read prompt chain mix" on public.prompt_chain_mix for select to authenticated using ((select public.is_current_user_superadmin()));
+    drop policy if exists "Superadmins can update prompt chain mix weight" on public.prompt_chain_mix;
+    create policy "Superadmins can update prompt chain mix weight" on public.prompt_chain_mix for update to authenticated using ((select public.is_current_user_superadmin())) with check ((select public.is_current_user_superadmin()));
+  end if;
+
+  for seq_name in
+    select s.relname
+    from pg_class s
+    join pg_namespace sn on sn.oid = s.relnamespace
+    join pg_depend d on d.objid = s.oid and d.deptype in ('a','i')
+    join pg_class tbl on tbl.oid = d.refobjid
+    where sn.nspname = 'public' and s.relkind = 'S'
+      and tbl.relname = any (crud_tables || read_tables || array['prompt_chain_mix'])
+  loop
+    execute format('grant usage, select on sequence public.%I to authenticated', seq_name);
+  end loop;
+end;
+$$;
+
 -- BOOTSTRAP (run separately after the migration):
 -- 1. Deploy the app and sign in once with Google, creating your profile.
 -- 2. Copy your user UUID from Supabase Dashboard > Authentication > Users.

@@ -84,6 +84,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <a className="brand" href="/dashboard"><span className="brand-mark small">H<span>·</span></span><span>humor project<small>ADMIN STUDIO</small></span></a>
       <div className="side-label">WORKSPACE</div>
       <a className="side-link active" href="#overview"><span>◫</span> Overview</a>
+      <a className="side-link" href="/operations"><span>⚙</span> Observability</a>
       <a className="side-link" href="#media"><span>▧</span> AI media <b>{mediaTotal}</b></a>
       <a className="side-link" href="#people"><span>♙</span> Profiles <b>{profileTotal}</b></a>
       <a className="side-link" href="#ratings"><span>↗</span> Ratings <b>{voteTotal}</b></a>

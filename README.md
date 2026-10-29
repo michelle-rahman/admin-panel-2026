@@ -28,3 +28,9 @@ Copy `.env.example` to `.env.local` for local development and fill in the same p
 - Create, read, update, and delete caption media and upload/replace/remove its image file.
 - Google OAuth and server-side superadmin checks on the dashboard and all mutation actions.
 - RLS migration that enforces the same admin boundary inside Supabase.
+
+## Week 7: observability
+
+The protected `/operations` page reads prompt chains and steps, prompt-chain mix, generation requests, and LLM responses. It provides superadmin-only JSON record forms for terms, AI generation examples, LLM models and providers, signup domains, and whitelisted email addresses. Table columns are shown from the live database rows so the console can display the installed Week 7 schema. Prompt-chain mix exposes only its weight field for updates.
+
+After the Week 7 tables have been created in Supabase, rerun `supabase/admin-panel.sql` to apply superadmin-only grants and RLS policies. The media dashboard remains at `/dashboard`; image upload, replacement, and deletion continue to use the existing `meme-images` bucket.
