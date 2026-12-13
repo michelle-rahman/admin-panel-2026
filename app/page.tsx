@@ -15,6 +15,5 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
     <form action={signIn}><button className="google-button" type="submit"><span className="google-g">G</span> Continue with Google <span aria-hidden="true">↗</span></button></form>
     {query.access === "denied" && <p className="notice">This Google account does not have admin access yet. Grant the admin flag in Supabase, then sign in again.</p>}
     {query.auth === "error" && <p className="notice">Google sign-in did not complete. Check the Supabase OAuth redirect settings and try again.</p>}
-    <p className="login-foot">PRIVATE PLATFORM ADMIN <span>•</span> SUPERADMIN ACCESS REQUIRED</p>
   </div></main>;
 }
